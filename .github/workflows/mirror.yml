@@ -1,1 +1,34 @@
+name: Mirror IPTV
 
+on:
+  schedule:
+    - cron: "*/30 * * * *"   # every 30 minutes (GitHub may run it a few minutes late)
+  workflow_dispatch:          # lets you press "Run workflow" by hand
+
+permissions:
+  contents: write
+
+concurrency:
+  group: mirror
+  cancel-in-progress: false
+
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download and check
+        run: bash mirror.sh
+
+      - name: Commit if changed
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add playlist.m3u epg.xml.gz
+          if git diff --cached --quiet; then
+            echo "No changes."
+          else
+            git commit -m "Update $(date -u '+%Y-%m-%d %H:%M UTC')"
+            git push
+          fi
